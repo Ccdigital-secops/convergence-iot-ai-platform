@@ -93,3 +93,79 @@ info: ## Informations projet
 	@echo "$(GREEN)✅ Conformité ISA/IEC 62443 SL3+ native$(NC)"
 	@echo ""
 	@echo "$(BLUE)👤 Auteur: Johann LEBEL$(NC)"
+
+# ========================================
+# 🧪 LOCAL TESTING (Lightweight Configuration)
+# ========================================
+
+.PHONY: local-docker local-k3s local-minikube local-status local-clean
+
+local-docker: ## Start lightweight local environment with Docker Compose
+	@echo "$(BLUE)🐳 Starting local Docker Compose environment...$(NC)"
+	@docker-compose -f docker-compose.local.yaml up -d
+	@echo "$(GREEN)✅ Local environment started!$(NC)"
+	@echo ""
+	@echo "$(BLUE)Access:$(NC)"
+	@echo "  Frontend:  $(GREEN)http://localhost:3000$(NC)"
+	@echo "  Backend:   $(GREEN)http://localhost:8000/docs$(NC)"
+	@echo "  Vite HMR:  $(GREEN)http://localhost:5173$(NC)"
+	@echo ""
+	@echo "$(YELLOW)Commands:$(NC)"
+	@echo "  Logs:  $(GREEN)make local-logs$(NC)"
+	@echo "  Stop:  $(GREEN)make local-stop$(NC)"
+
+local-docker-build: ## Build local Docker images
+	@echo "$(BLUE)🔨 Building local Docker images...$(NC)"
+	@docker-compose -f docker-compose.local.yaml build
+	@echo "$(GREEN)✅ Images built!$(NC)"
+
+local-stop: ## Stop local Docker Compose environment
+	@echo "$(YELLOW)Stopping local environment...$(NC)"
+	@docker-compose -f docker-compose.local.yaml down
+
+local-clean: ## Clean local environment (remove volumes)
+	@echo "$(RED)Cleaning local environment...$(NC)"
+	@docker-compose -f docker-compose.local.yaml down -v
+	@echo "$(GREEN)✅ Cleaned!$(NC)"
+
+local-logs: ## Show local environment logs
+	@docker-compose -f docker-compose.local.yaml logs -f
+
+local-status: ## Show local environment status
+	@echo "$(BLUE)📊 Local Environment Status:$(NC)"
+	@docker-compose -f docker-compose.local.yaml ps
+
+local-k3s-deploy: ## Deploy to K3s (local Kubernetes)
+	@echo "$(BLUE)☸️  Deploying to K3s...$(NC)"
+	@kubectl apply -f kubernetes/local/namespace.yaml
+	@kubectl apply -f kubernetes/local/configmap.yaml
+	@kubectl apply -f kubernetes/local/postgres-deployment.yaml
+	@kubectl apply -f kubernetes/local/redis-deployment.yaml
+	@echo "$(YELLOW)Waiting for databases...$(NC)"
+	@kubectl wait --for=condition=ready pod -l app=postgres -n traffeyere-local --timeout=120s || true
+	@kubectl wait --for=condition=ready pod -l app=redis -n traffeyere-local --timeout=60s || true
+	@kubectl apply -f kubernetes/local/backend-deployment.yaml
+	@kubectl apply -f kubernetes/local/frontend-deployment.yaml
+	@echo "$(GREEN)✅ Deployed to K3s!$(NC)"
+	@echo "$(YELLOW)Run port-forward:$(NC) kubectl port-forward -n traffeyere-local svc/frontend 3000:3000"
+
+local-k3s-status: ## Show K3s status
+	@echo "$(BLUE)☸️  K3s Status:$(NC)"
+	@kubectl get all -n traffeyere-local
+
+local-k3s-logs: ## Show K3s logs
+	@kubectl logs -f deployment/backend -n traffeyere-local
+
+local-k3s-clean: ## Clean K3s deployment
+	@echo "$(YELLOW)Cleaning K3s deployment...$(NC)"
+	@kubectl delete namespace traffeyere-local --ignore-not-found=true
+	@echo "$(GREEN)✅ Cleaned!$(NC)"
+
+local-test: ## Test local services health
+	@echo "$(BLUE)🧪 Testing services...$(NC)"
+	@echo -n "Backend Health: "
+	@curl -s http://localhost:8000/health && echo "$(GREEN)✓$(NC)" || echo "$(RED)✗$(NC)"
+	@echo -n "Frontend: "
+	@curl -s -I http://localhost:3000 | head -1 | grep -q 200 && echo "$(GREEN)✓$(NC)" || echo "$(RED)✗$(NC)"
+
+local-quick: local-docker-build local-docker ## Quick start (build + run)

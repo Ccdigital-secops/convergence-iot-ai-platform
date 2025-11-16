@@ -1,0 +1,156 @@
+apiVersion: skaffold/v4beta7
+kind: Config
+
+metadata:
+  name: traffeyere-local
+
+# Build configuration
+build:
+  artifacts:
+  - image: traffeyere-backend
+    context: services/backend
+    docker:
+      dockerfile: Dockerfile
+      buildArgs:
+        ENVIRONMENT: local
+    sync:
+      manual:
+      - src: "**/*.py"
+        dest: /app
+        strip: ""
+      - src: "requirements.txt"
+        dest: /app
+
+  - image: traffeyere-frontend
+    context: services/frontend
+    docker:
+      dockerfile: Dockerfile.dev
+    sync:
+      manual:
+      - src: "src/**/*"
+        dest: /app/src
+      - src: "public/**/*"
+        dest: /app/public
+      - src: "index.html"
+        dest: /app
+      - src: "vite.config.ts"
+        dest: /app
+      - src: "package.json"
+        dest: /app
+
+  - image: traffeyere-edge-ai
+    context: core/edge-ai-engine
+    docker:
+      dockerfile: Dockerfile
+    sync:
+      manual:
+      - src: "**/*.py"
+        dest: /app
+
+  tagPolicy:
+    gitCommit: {}
+
+  local:
+    push: false
+    useBuildkit: true
+    concurrency: 2
+
+# Deploy configuration
+deploy:
+  kubectl:
+    defaultNamespace: traffeyere-local
+    manifests:
+    - kubernetes/local/namespace.yaml
+    - kubernetes/local/configmap.yaml
+    - kubernetes/local/postgres-deployment.yaml
+    - kubernetes/local/redis-deployment.yaml
+    - kubernetes/local/backend-deployment.yaml
+    - kubernetes/local/frontend-deployment.yaml
+    # Edge AI is optional - uncomment if needed
+    # - kubernetes/local/edge-ai-deployment.yaml
+
+  statusCheck: true
+  statusCheckDeadlineSeconds: 300
+
+# Port forwarding for easy access
+portForward:
+- resourceType: service
+  resourceName: frontend
+  namespace: traffeyere-local
+  port: 3000
+  localPort: 3000
+
+- resourceType: service
+  resourceName: backend
+  namespace: traffeyere-local
+  port: 8000
+  localPort: 8000
+
+# Profiles for different environments
+profiles:
+# Minimal profile - only backend and frontend
+- name: minimal
+  deploy:
+    kubectl:
+      manifests:
+      - kubernetes/local/namespace.yaml
+      - kubernetes/local/configmap.yaml
+      - kubernetes/local/postgres-deployment.yaml
+      - kubernetes/local/redis-deployment.yaml
+      - kubernetes/local/backend-deployment.yaml
+      - kubernetes/local/frontend-deployment.yaml
+
+# Full profile - including Edge AI
+- name: full
+  build:
+    artifacts:
+    - image: traffeyere-backend
+      context: services/backend
+    - image: traffeyere-frontend
+      context: services/frontend
+    - image: traffeyere-edge-ai
+      context: core/edge-ai-engine
+  deploy:
+    kubectl:
+      manifests:
+      - kubernetes/local/namespace.yaml
+      - kubernetes/local/configmap.yaml
+      - kubernetes/local/postgres-deployment.yaml
+      - kubernetes/local/redis-deployment.yaml
+      - kubernetes/local/backend-deployment.yaml
+      - kubernetes/local/frontend-deployment.yaml
+      - kubernetes/local/edge-ai-deployment.yaml
+  portForward:
+  - resourceType: service
+    resourceName: edge-ai-engine
+    namespace: traffeyere-local
+    port: 8001
+    localPort: 8001
+
+# Debug profile - with verbose logging
+- name: debug
+  build:
+    artifacts:
+    - image: traffeyere-backend
+      context: services/backend
+      docker:
+        buildArgs:
+          LOG_LEVEL: DEBUG
+  deploy:
+    kubectl:
+      flags:
+        global:
+        - --v=9
+
+# Development workflow
+- name: dev
+  activation:
+  - env: SKAFFOLD_PROFILE=dev
+  build:
+    local:
+      push: false
+      useBuildkit: true
+      concurrency: 3
+  deploy:
+    kubectl:
+      defaultNamespace: traffeyere-local

@@ -1,0 +1,217 @@
+version: '3.8'
+
+# Docker Compose for Local Development
+# Lightweight configuration with minimal resources
+# Usage: docker-compose -f docker-compose.local.yaml up
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: traffeyere-postgres-local
+    environment:
+      POSTGRES_DB: traffeyere_local
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.1'
+          memory: 256M
+    networks:
+      - traffeyere-local
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: traffeyere-redis-local
+    command: redis-server --maxmemory 128mb --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 128M
+        reservations:
+          cpus: '0.05'
+          memory: 64M
+    networks:
+      - traffeyere-local
+
+  # Backend API
+  backend:
+    build:
+      context: ./services/backend
+      dockerfile: Dockerfile
+    container_name: traffeyere-backend-local
+    environment:
+      - ENVIRONMENT=local
+      - DEBUG=true
+      - LOG_LEVEL=DEBUG
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/traffeyere_local
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=local-dev-secret-key-change-in-production
+      - CORS_ORIGINS=http://localhost:3000,http://localhost:5173
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./services/backend:/app
+      - backend-cache:/root/.cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.1'
+          memory: 256M
+    networks:
+      - traffeyere-local
+
+  # Frontend (Development Mode)
+  frontend:
+    build:
+      context: ./services/frontend
+      dockerfile: Dockerfile.dev
+      args:
+        - NODE_ENV=development
+    container_name: traffeyere-frontend-local
+    environment:
+      - VITE_API_URL=http://localhost:8000
+      - VITE_WS_URL=ws://localhost:8000/ws
+      - NODE_ENV=development
+    ports:
+      - "3000:3000"
+      - "5173:5173"  # Vite HMR
+    volumes:
+      - ./services/frontend:/app
+      - /app/node_modules  # Anonymous volume for node_modules
+      - frontend-cache:/root/.cache
+    depends_on:
+      - backend
+    deploy:
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 256M
+        reservations:
+          cpus: '0.05'
+          memory: 128M
+    networks:
+      - traffeyere-local
+
+  # Edge AI Engine (Optional - comment out if not needed)
+  edge-ai:
+    build:
+      context: ./core/edge-ai-engine
+      dockerfile: Dockerfile
+    container_name: traffeyere-edge-ai-local
+    environment:
+      - ENVIRONMENT=local
+      - MODEL_PATH=/app/models
+      - INFERENCE_BATCH_SIZE=1
+      - ENABLE_GPU=false
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/traffeyere_local
+      - REDIS_URL=redis://redis:6379/0
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./core/edge-ai-engine:/app
+      - ai-models:/app/models
+      - ai-cache:/root/.cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          cpus: '0.2'
+          memory: 512M
+    networks:
+      - traffeyere-local
+
+  # IoT Data Generator (Optional - for testing)
+  iot-generator:
+    build:
+      context: ./core/iot-data-generator
+      dockerfile: Dockerfile
+    container_name: traffeyere-iot-generator-local
+    environment:
+      - ENVIRONMENT=local
+      - SENSOR_COUNT=20  # Reduced for local
+      - DATA_INTERVAL=60  # 1 minute
+      - API_URL=http://backend:8000
+      - REDIS_URL=redis://redis:6379/0
+    volumes:
+      - ./core/iot-data-generator:/app
+    depends_on:
+      - backend
+      - redis
+    deploy:
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 256M
+        reservations:
+          cpus: '0.05'
+          memory: 128M
+    networks:
+      - traffeyere-local
+
+networks:
+  traffeyere-local:
+    driver: bridge
+    name: traffeyere-local-network
+
+volumes:
+  postgres-data:
+    name: traffeyere-postgres-local
+  redis-data:
+    name: traffeyere-redis-local
+  backend-cache:
+    name: traffeyere-backend-cache
+  frontend-cache:
+    name: traffeyere-frontend-cache
+  ai-models:
+    name: traffeyere-ai-models
+  ai-cache:
+    name: traffeyere-ai-cache
