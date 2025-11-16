@@ -1,41 +1,45 @@
 # Requirements for Secure IoT Data Generator - RNCP 39394
 # Week 2: Secure IoT data generator and cyber-attack scenarios
+# Updated: 2025-11-16 - Critical security patches
 
 # Core dependencies
-numpy>=1.24.0
-pandas>=2.0.0
-asyncio-mqtt>=0.13.0
+numpy==1.26.4          # Security patches
+pandas==2.2.3          # Latest stable with bug fixes
+asyncio-mqtt==0.16.2   # Updated for compatibility
 
-# Cryptography
-cryptography>=41.0.0
-pycryptodome>=3.18.0
+# Cryptography - CRITICAL UPDATES
+cryptography==43.0.3   # CRITICAL: Security patches for CVEs
+pycryptodome==3.21.0   # Latest security updates
 
 # Data processing and analysis
-scipy>=1.10.0
-scikit-learn>=1.3.0
+scipy==1.14.1          # Performance and security updates
+scikit-learn==1.6.1    # Latest features and security
 
 # Database connectivity
-psycopg2-binary>=2.9.0
-influxdb-client>=1.37.0
-redis>=4.6.0
+psycopg2-binary==2.9.10  # Latest stable
+influxdb-client==1.49.0  # Updated features
+redis==5.2.1           # Security patches
 
 # Async and performance
-aiofiles>=23.0.0
-uvloop>=0.17.0
+aiofiles==24.1.0       # Latest stable
+uvloop==0.21.0         # Performance updates
 
 # Time series and IoT
-pytz>=2023.3
-python-dateutil>=2.8.0
+pytz==2024.2           # Latest timezone data
+python-dateutil==2.9.0.post0  # Date utilities
+
+# MQTT client
+paho-mqtt==2.1.0       # Updated for security
 
 # Security and compliance
-paramiko>=3.2.0
-bcrypt>=4.0.0
+paramiko==3.5.0        # SSH library - security updates
+bcrypt==4.2.1          # Latest cryptographic hashing
 
 # Testing
-pytest>=7.4.0
-pytest-asyncio>=0.21.0
+pytest==8.3.4          # Latest stable
+pytest-asyncio==0.24.0  # Updated compatibility
 
 # Development tools
-black>=23.0.0
-flake8>=6.0.0
-mypy>=1.5.0
+black==24.10.0         # Code formatter
+flake8==7.1.1          # Linter - latest
+mypy==1.14.1           # Type checker - updated
