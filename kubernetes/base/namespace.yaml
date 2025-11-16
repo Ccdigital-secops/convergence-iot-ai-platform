@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: traffeyere-production
+  labels:
+    name: traffeyere-production
+    environment: production
+    project: station-traffeyere
+    rncp: "39394"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: traffeyere-staging
+  labels:
+    name: traffeyere-staging
+    environment: staging
+    project: station-traffeyere
+    rncp: "39394"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: traffeyere-development
+  labels:
+    name: traffeyere-development
+    environment: development
+    project: station-traffeyere
+    rncp: "39394"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: traffeyere-monitoring
+  labels:
+    name: traffeyere-monitoring
+    purpose: monitoring
+    project: station-traffeyere
