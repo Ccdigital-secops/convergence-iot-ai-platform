@@ -1,45 +1,46 @@
 # =====================================================================================
 # Station Traffeyère Digital Twin API - Dépendances Python
 # RNCP 39394 - Version 2.1.0
+# Updated: 2025-11-16 - Critical security patches
 # =====================================================================================
 
 # Framework Web API
-fastapi==0.104.1
-uvicorn[standard]==0.24.0
-python-multipart==0.0.6
+fastapi==0.115.6       # Updated for security patches
+uvicorn[standard]==0.34.0  # Updated for performance and security
+python-multipart==0.0.20   # Updated for security
 
 # Base de données et cache
-aioredis==2.0.1
-redis==5.0.1
+aioredis==2.0.1        # Note: consider migrating to redis-py async
+redis==5.2.1           # Security patches
 
 # Communication MQTT
-paho-mqtt==1.6.1
+paho-mqtt==2.1.0       # Updated for security
 
-# Sécurité et authentification
-cryptography==41.0.7
-PyJWT==2.8.0
-bcrypt==4.1.2
+# Sécurité et authentification - CRITICAL UPDATES
+cryptography==43.0.3   # CRITICAL: Security patches for CVEs
+PyJWT==2.10.1          # Security updates
+bcrypt==4.2.1          # Latest cryptographic hashing
 python-jose[cryptography]==3.3.0
 
 # Modèles de données
-pydantic==2.5.0
-pydantic[email]==2.5.0
+pydantic==2.10.5       # Updated for bug fixes
+pydantic[email]==2.10.5
 
 # Utilitaires
-python-dateutil==2.8.2
-pytz==2023.3
-click==8.1.7
-typing-extensions==4.8.0
+python-dateutil==2.9.0.post0  # Updated
+pytz==2024.2           # Latest timezone data
+click==8.1.8           # Latest stable
+typing-extensions==4.12.2  # Latest typing features
 
 # Logging et monitoring
-structlog==23.2.0
+structlog==24.4.0      # Updated features
 
 # Tests
-pytest==7.4.3
-pytest-asyncio==0.21.1
-httpx==0.25.2
+pytest==8.3.4          # Latest stable
+pytest-asyncio==0.24.0  # Updated compatibility
+httpx==0.28.1          # Security fixes
 
 # Développement
-black==23.11.0
-flake8==6.1.0
-mypy==1.7.0
+black==24.10.0         # Code formatter
+flake8==7.1.1          # Linter - latest
+mypy==1.14.1           # Type checker - updated
