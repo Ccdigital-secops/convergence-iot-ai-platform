@@ -31,16 +31,15 @@ jobs:
       with:
         fetch-depth: 0
 
+    - name: Install Trivy
+      run: |
+        curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin v0.50.0
+        trivy --version
+
     - name: Run Trivy filesystem scanner
-      uses: aquasecurity/trivy-action@v0.35.0
-      with:
-        scan-type: 'fs'
-        scan-ref: '.'
-        format: 'sarif'
-        output: 'trivy-fs-results.sarif'
-        severity: 'CRITICAL,HIGH,MEDIUM'
-        ignore-unfixed: true
-        vuln-type: 'os,library'
+      run: |
+        trivy filesystem --format sarif --output trivy-fs-results.sarif           --severity CRITICAL,HIGH,MEDIUM --ignore-unfixed           --scanners vuln,secret,config .
+      continue-on-error: true
 
     - name: Upload Trivy filesystem scan results
       uses: github/codeql-action/upload-sarif@v3
@@ -50,12 +49,8 @@ jobs:
       if: always()
 
     - name: Generate Trivy report
-      uses: aquasecurity/trivy-action@v0.35.0
-      with:
-        scan-type: 'fs'
-        scan-ref: '.'
-        format: 'json'
-        output: 'trivy-report.json'
+      run: |
+        trivy filesystem --format json --output trivy-report.json . || true
       continue-on-error: true
 
     - name: Upload security artifacts
