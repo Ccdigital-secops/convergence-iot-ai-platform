@@ -32,7 +32,7 @@ jobs:
         fetch-depth: 0
 
     - name: Run Trivy filesystem scanner
-      uses: aquasecurity/trivy-action@0.20.0
+      uses: aquasecurity/trivy-action@0.29.0
       with:
         scan-type: 'fs'
         scan-ref: '.'
@@ -50,7 +50,7 @@ jobs:
       if: always()
 
     - name: Generate Trivy report
-      uses: aquasecurity/trivy-action@0.20.0
+      uses: aquasecurity/trivy-action@0.29.0
       with:
         scan-type: 'fs'
         scan-ref: '.'
@@ -186,7 +186,7 @@ jobs:
           .
 
     - name: Run Trivy image scanner
-      uses: aquasecurity/trivy-action@0.20.0
+      uses: aquasecurity/trivy-action@0.29.0
       with:
         image-ref: '${{ env.IMAGE_NAME }}:latest'
         format: 'sarif'
